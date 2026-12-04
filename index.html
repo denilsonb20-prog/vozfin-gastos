@@ -16,6 +16,7 @@
   <script src="./tailwind.min.js"></script>
   <script src="./xlsx.full.min.js"></script>
   <script src="./firebase-app-compat.js"></script>
+  <script src="./firebase-auth-compat.js"></script>
   <script src="./firebase-firestore-compat.js"></script>
   <style>
     :root {
@@ -55,6 +56,47 @@
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen pb-16 select-none font-sans">
 
+  <!-- TELA DE AUTENTICAÇÃO GOOGLE (PROTEÇÃO E ISOLAMENTO DE DADOS) -->
+  <div id="tela-login-google" class="fixed inset-0 z-[100] bg-[#090d16] flex items-center justify-center p-5">
+    <div class="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-3xl p-6 shadow-2xl space-y-5 text-center">
+      <div class="flex flex-col items-center gap-3">
+        <img src="./icon-192.png" alt="VozFin" class="w-16 h-16 rounded-2xl shadow-lg border border-sky-400/40 object-cover" />
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-white">VozFin</h1>
+          <p class="text-xs text-slate-400 mt-1">Controle Financeiro Pessoal Seguro</p>
+        </div>
+      </div>
+
+      <div id="login-status-carregando" class="py-4 space-y-2">
+        <div class="w-7 h-7 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p class="text-xs text-slate-400">Verificando sua sessão...</p>
+      </div>
+
+      <div id="login-acoes" class="hidden space-y-4">
+        <div class="p-3.5 rounded-2xl bg-[var(--card-inner)] border border-[var(--border)] text-left space-y-1.5">
+          <div class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+            <span>🔒</span> <span>Seus dados protegidos na nuvem</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            Entre com sua conta Google para manter seus lançamentos salvos de forma privada e sincronizados entre celular e computador.
+          </p>
+        </div>
+
+        <button onclick="entrarComGoogle()" id="btn-entrar-google" class="w-full py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-sm shadow-lg flex items-center justify-center gap-3 transition active:scale-95">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          <span>Entrar com Google</span>
+        </button>
+
+        <div id="login-erro-msg" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] text-left leading-relaxed"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="max-w-md mx-auto p-2.5 sm:p-4 space-y-3">
     <!-- BARRA SUPERIOR ELEGANTE COM MENU DE 3 PONTINHOS À ESQUERDA -->
     <div class="flex items-center justify-between px-1 pt-1 pb-0.5">
@@ -72,6 +114,20 @@
         <!-- MENU SUSPENSO DROPDOWN DOS 3 PONTINHOS -->
         <div id="dropdown-menu-opcoes" class="hidden absolute top-11 left-0 z-50 w-72 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl p-2 space-y-1 backdrop-blur-xl max-h-[85vh] overflow-y-auto">
           
+          <!-- PERFIL DO USUÁRIO CONECTADO -->
+          <div id="menu-perfil-usuario" class="hidden px-3 py-2.5 rounded-xl bg-[var(--card-inner)] border border-[var(--border)] flex items-center justify-between gap-2 mb-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <img id="menu-avatar-usuario" src="./icon-192.png" alt="Perfil" class="w-8 h-8 rounded-full object-cover border border-emerald-500/40 shrink-0" />
+              <div class="min-w-0">
+                <div id="menu-nome-usuario" class="font-bold text-xs text-white truncate">Usuário</div>
+                <div id="menu-email-usuario" class="text-[10px] text-slate-400 truncate">Conta Google</div>
+              </div>
+            </div>
+            <button onclick="sairDaContaGoogle()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[10px] font-bold shrink-0 transition">
+              Sair
+            </button>
+          </div>
+
           <!-- SEÇÃO 1: INSTALAÇÃO DO APP -->
           <button onclick="dispararInstalacaoApp()" class="w-full text-left px-3 py-2.5 rounded-xl bg-gradient-to-r from-sky-500/20 to-teal-500/10 hover:from-sky-500/30 hover:to-teal-500/20 text-sky-300 font-bold text-xs flex items-center gap-2.5 transition border border-sky-500/30 shadow-sm active:scale-98">
             <span class="text-lg">📲</span>
@@ -820,10 +876,13 @@
 
     function adicionarPendente(item) {
       const lista = obterPendentes();
-      if (!lista.some(p => String(p.id) === String(item.id))) {
+      const idx = lista.findIndex(p => String(p.id) === String(item.id));
+      if (idx === -1) {
         lista.push(item);
-        salvarPendentes(lista);
+      } else {
+        lista[idx] = { ...lista[idx], ...item };
       }
+      salvarPendentes(lista);
     }
 
     function removerPendente(id) {
@@ -1410,9 +1469,10 @@
       atualizarAlertaPreview();
 
       // 4.1 Grava direto no Google Firestore se conectado
-      if (dbFirestore) {
+      const colLanc = colecaoLancamentos();
+      if (colLanc) {
         try {
-          dbFirestore.collection("lancamentos").doc(String(novo.id)).set(novo).then(() => {
+          colLanc.doc(String(novo.id)).set(novo).then(() => {
             removerPendente(novo.id);
             const agoraH = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
             atualizarStatusSync(`Google Nuvem OK (${agoraH})`, true);
@@ -1483,17 +1543,8 @@
         localStorage.setItem("vozfin_lancamentos_v4", JSON.stringify(lancamentos));
         localStorage.setItem("vozfin_backup_seguro", JSON.stringify(lancamentos));
 
-        // 2. Se o item estiver na fila de pendentes offline, atualiza na fila também
-        let pendentes = obterPendentes();
-        const pIdx = pendentes.findIndex(p => String(p.id) === idStr);
-        if (pIdx !== -1) {
-          pendentes[pIdx].valor = valor;
-          pendentes[pIdx].categoria = categoria;
-          pendentes[pIdx].tipo = tipo;
-          pendentes[pIdx].formaPagamento = forma;
-          pendentes[pIdx].descricao = desc;
-          salvarPendentes(pendentes);
-        }
+        // 2. Garante na fila de pendentes para sincronizar se estiver offline
+        adicionarPendente({ ...lancamentos[idx] });
 
         atualizarKPIs();
         renderizarTetos();
@@ -1501,15 +1552,17 @@
         renderizarOsDoisGraficosPizza();
 
         // 3. Atualiza no Google Firestore (Nuvem 24/7)
-        if (dbFirestore) {
+        const colLanc = colecaoLancamentos();
+        if (colLanc) {
           try {
-            dbFirestore.collection("lancamentos").doc(idStr).set({
+            colLanc.doc(idStr).set({
               valor: valor,
               categoria: categoria,
               tipo: tipo,
               formaPagamento: forma,
               descricao: desc
             }, { merge: true }).then(() => {
+              removerPendente(idStr);
               const agoraH = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
               atualizarStatusSync(`Google Nuvem OK (${agoraH})`, true);
             }).catch(e => {
@@ -1574,9 +1627,10 @@
       renderizarOsDoisGraficosPizza();
 
       // 5.1 Exclui do Google Firestore se conectado
-      if (dbFirestore) {
+      const colLanc = colecaoLancamentos();
+      if (colLanc) {
         try {
-          dbFirestore.collection("lancamentos").doc(String(idStr)).delete().catch(e => {
+          colLanc.doc(String(idStr)).delete().catch(e => {
             console.warn("Aviso exclusao Firestore offline:", e);
           });
         } catch(e) {}
@@ -1807,11 +1861,24 @@
       localStorage.setItem("vozfin_lancamentos_v4", JSON.stringify(lancamentos));
       localStorage.setItem("vozfin_backup_seguro", JSON.stringify(lancamentos));
 
-      if (dbFirestore) {
+      const colHist = colecaoHistorico();
+      const colLanc = colecaoLancamentos();
+      if (dbFirestore && colHist && colLanc) {
         try {
           const batch = dbFirestore.batch();
-          const docHist = dbFirestore.collection("historico_meses").doc();
+          const docHist = colHist.doc(String(snapshot.id));
           batch.set(docHist, {
+            id: snapshot.id,
+            mesReferencia: mesRef,
+            dataFechamento: snapshot.dataFechamento,
+            totalReceitas: rec,
+            totalDespesas: desp,
+            saldoFinal: saldo,
+            totalPix: pix,
+            totalCredito: cred,
+            totalDebito: deb,
+            totalVa: va,
+            qtdLancamentos: snapshot.qtdLancamentos,
             mes_referencia: mesRef,
             total_receitas: rec,
             total_despesas: desp,
@@ -1826,24 +1893,23 @@
 
           // Se houve virada de fatura, adiciona ela
           if (cred > 0 && lancamentos.length > 0) {
-            const faturaRef = dbFirestore.collection("lancamentos").doc(String(lancamentos[0].id));
+            const faturaRef = colLanc.doc(String(lancamentos[0].id));
             batch.set(faturaRef, lancamentos[0]);
           }
 
-          // Limpa itens antigos do Firestore
-          dbFirestore.collection("lancamentos").get().then(snap => {
-            const b = dbFirestore.batch();
-            snap.forEach(d => {
-              if (cred > 0 && lancamentos.length > 0 && String(d.id) === String(lancamentos[0].id)) {
-                // mantém a fatura já paga
-              } else {
-                b.delete(d.ref);
-              }
-            });
-            b.commit();
-          });
+          await batch.commit();
 
-          batch.commit();
+          // Limpa itens antigos do Firestore do usuário
+          const snap = await colLanc.get();
+          const b = dbFirestore.batch();
+          snap.forEach(d => {
+            if (cred > 0 && lancamentos.length > 0 && String(d.id) === String(lancamentos[0].id)) {
+              // mantém a fatura já paga
+            } else {
+              b.delete(d.ref);
+            }
+          });
+          await b.commit();
         } catch(e) {
           console.warn("Aviso corte Firestore:", e);
         }
@@ -1913,6 +1979,14 @@
         }
       });
       localStorage.setItem("vozfin_metas_14", JSON.stringify(dict));
+      const docMetas = docMetasUsuario();
+      if (docMetas) {
+        try {
+          docMetas.set(dict, { merge: true }).catch(e => {
+            console.warn("Aviso metas Firestore offline:", e);
+          });
+        } catch(e) {}
+      }
       await chamarAPI("/metas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2337,11 +2411,19 @@
     function atualizarStatusSync(texto, online) {
       const el = document.getElementById("sync-texto");
       const badge = document.getElementById("badge-sync");
+      const mini = document.getElementById("sync-texto-mini");
+      const badgeMini = document.getElementById("badge-sync-mini");
       if (el) el.innerText = texto;
+      if (mini) mini.innerText = navigator.onLine ? (online ? "Nuvem OK" : texto) : "Offline";
       if (badge) {
         badge.className = online
           ? "text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold uppercase tracking-wider flex items-center gap-1"
           : "text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold uppercase tracking-wider flex items-center gap-1";
+      }
+      if (badgeMini) {
+        badgeMini.className = (navigator.onLine && online)
+          ? "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold flex items-center gap-1.5"
+          : "text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 font-semibold flex items-center gap-1.5";
       }
     }
 
@@ -2352,20 +2434,21 @@
     // SINCRONIZAÇÃO AUTOMÁTICA DE GASTOS FEITOS OFFLINE AO VOLTAR A INTERNET
     // =========================================================================
     async function sincronizarPendentesComFirestore() {
-      if (!dbFirestore) return;
+      const colLanc = colecaoLancamentos();
+      if (!dbFirestore || !colLanc) return;
       const pendentes = obterPendentes();
       if (pendentes.length > 0) {
         try {
           const batch = dbFirestore.batch();
           pendentes.forEach(p => {
-            const ref = dbFirestore.collection("lancamentos").doc(String(p.id));
-            batch.set(ref, p);
+            const ref = colLanc.doc(String(p.id));
+            batch.set(ref, p, { merge: true });
           });
           await batch.commit();
           pendentes.forEach(p => removerPendente(p.id));
           const agoraH = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
           atualizarStatusSync(`Google Nuvem OK (${agoraH})`, true);
-          exibirToast(`✓ ${pendentes.length} gasto(s) salvo(s) na nuvem!`);
+          exibirToast(`✓ ${pendentes.length} lançamento(s) sincronizado(s) na nuvem!`);
         } catch(e) {
           console.warn("Aviso ao sincronizar pendentes:", e);
         }
@@ -2663,10 +2746,215 @@
 ];
 
     // =========================================================================
-    // INTEGRAÇÃO COM GOOGLE FIREBASE FIRESTORE (NUVEM 24/7 SEM DEPENDÊNCIA DO PC)
+    // INTEGRAÇÃO COM GOOGLE FIREBASE AUTH + FIRESTORE (NUVEM 24/7 ISOLADA POR USUÁRIO)
     // =========================================================================
     let dbFirestore = null;
+    let authFirebase = null;
+    let usuarioAtual = null;
     let unsubscribeFirestore = null;
+    let unsubscribeHistorico = null;
+    let unsubscribeMetas = null;
+    let migracaoJaVerificada = false;
+    let authInicializado = false;
+    let eraOutroUsuario = false;
+
+    function obterUidAtivo() {
+      if (usuarioAtual && usuarioAtual.uid) return usuarioAtual.uid;
+      try {
+        const cache = JSON.parse(localStorage.getItem("vozfin_auth_user") || "null");
+        if (cache && cache.uid) return cache.uid;
+      } catch(e) {}
+      return null;
+    }
+
+    function colecaoLancamentos() {
+      const uid = obterUidAtivo();
+      if (!dbFirestore || !uid) return null;
+      return dbFirestore.collection("usuarios").doc(uid).collection("lancamentos");
+    }
+
+    function colecaoHistorico() {
+      const uid = obterUidAtivo();
+      if (!dbFirestore || !uid) return null;
+      return dbFirestore.collection("usuarios").doc(uid).collection("historico_meses");
+    }
+
+    function docMetasUsuario() {
+      const uid = obterUidAtivo();
+      if (!dbFirestore || !uid) return null;
+      return dbFirestore.collection("usuarios").doc(uid).collection("config").doc("metas");
+    }
+
+    function mostrarTelaLogin(mostrarAcoes = true) {
+      const overlay = document.getElementById("tela-login-google");
+      const loading = document.getElementById("login-status-carregando");
+      const acoes = document.getElementById("login-acoes");
+      if (overlay) overlay.classList.remove("hidden");
+      if (mostrarAcoes) {
+        if (loading) loading.classList.add("hidden");
+        if (acoes) acoes.classList.remove("hidden");
+      } else {
+        if (loading) loading.classList.remove("hidden");
+        if (acoes) acoes.classList.add("hidden");
+      }
+    }
+
+    function ocultarTelaLogin() {
+      const overlay = document.getElementById("tela-login-google");
+      if (overlay) overlay.classList.add("hidden");
+    }
+
+    function mostrarErroLogin(msg) {
+      const el = document.getElementById("login-erro-msg");
+      if (el) {
+        el.innerText = msg;
+        el.classList.remove("hidden");
+      }
+    }
+
+    function traduzirErroAuth(err) {
+      const code = err && err.code ? err.code : "";
+      if (code === "auth/operation-not-allowed") {
+        return "Ative o login com Google no Console do Firebase (Authentication > Sign-in method > Google).";
+      }
+      if (code === "auth/unauthorized-domain") {
+        return `Domínio (${window.location.hostname}) não autorizado. Adicione-o em Authentication > Settings > Authorized domains no Firebase.`;
+      }
+      if (code === "auth/network-request-failed") {
+        return "Sem conexão com a internet para concluir o login. Conecte-se e tente novamente.";
+      }
+      return `Não foi possível entrar (${code || (err && err.message) || "erro desconhecido"}).`;
+    }
+
+    function atualizarPerfilNoMenu(user) {
+      const card = document.getElementById("menu-perfil-usuario");
+      const avatar = document.getElementById("menu-avatar-usuario");
+      const nome = document.getElementById("menu-nome-usuario");
+      const email = document.getElementById("menu-email-usuario");
+      if (!card) return;
+      if (user) {
+        card.classList.remove("hidden");
+        if (nome) nome.innerText = user.displayName || "Conta Conectada";
+        if (email) email.innerText = user.email || "";
+        if (avatar && user.photoURL) avatar.src = user.photoURL;
+      } else {
+        card.classList.add("hidden");
+      }
+    }
+
+    function limparDadosLocaisDaSessao() {
+      lancamentos = [];
+      historicoMeses = [];
+      METAS = JSON.parse(JSON.stringify(CATEGORIAS_OFICIAIS));
+      localStorage.removeItem("vozfin_lancamentos_14");
+      localStorage.removeItem("vozfin_lancamentos_v4");
+      localStorage.removeItem("vozfin_lancamentos_v3");
+      localStorage.removeItem("vozfin_backup_seguro");
+      localStorage.removeItem("vozfin_historico_14");
+      localStorage.removeItem("vozfin_historico_v4");
+      localStorage.removeItem("vozfin_historico_meses");
+      localStorage.removeItem("vozfin_metas_14");
+      localStorage.removeItem("vozfin_pendentes_envio");
+      localStorage.removeItem("vozfin_excluidos");
+    }
+
+    function aplicarSessaoUsuario(user) {
+      const lastUid = localStorage.getItem("vozfin_last_uid");
+      if (lastUid && lastUid !== user.uid) {
+        eraOutroUsuario = true;
+        limparDadosLocaisDaSessao();
+      } else {
+        eraOutroUsuario = false;
+      }
+
+      usuarioAtual = {
+        uid: user.uid,
+        email: user.email || "",
+        displayName: user.displayName || "",
+        photoURL: user.photoURL || ""
+      };
+      localStorage.setItem("vozfin_last_uid", user.uid);
+      localStorage.setItem("vozfin_auth_user", JSON.stringify(usuarioAtual));
+
+      atualizarPerfilNoMenu(usuarioAtual);
+      ocultarTelaLogin();
+
+      migracaoJaVerificada = false;
+      conectarOuvinteFirestore();
+      sincronizarTotalComServidor();
+
+      atualizarKPIs();
+      renderizarTetos();
+      renderizarExtrato();
+      renderizarOsDoisGraficosPizza();
+      atualizarAbaMesesAnteriores();
+    }
+
+    async function entrarComGoogle() {
+      if (!authFirebase) {
+        mostrarErroLogin("Serviço de autenticação indisponível no momento. Recarregue a página.");
+        return;
+      }
+      const btn = document.getElementById("btn-entrar-google");
+      const errBox = document.getElementById("login-erro-msg");
+      if (errBox) errBox.classList.add("hidden");
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add("opacity-70");
+      }
+
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+
+      try {
+        await authFirebase.signInWithPopup(provider);
+      } catch (err) {
+        console.warn("Erro signInWithPopup:", err);
+        const code = err && err.code ? err.code : "";
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          try {
+            await authFirebase.signInWithRedirect(provider);
+            return;
+          } catch (e2) {
+            mostrarErroLogin(traduzirErroAuth(e2));
+          }
+        } else if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
+          mostrarErroLogin(traduzirErroAuth(err));
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove("opacity-70");
+        }
+      }
+    }
+
+    async function sairDaContaGoogle() {
+      if (!confirm("Deseja sair da sua conta Google neste aparelho?")) return;
+      fecharMenuOpcoes();
+      if (unsubscribeFirestore) { unsubscribeFirestore(); unsubscribeFirestore = null; }
+      if (unsubscribeHistorico) { unsubscribeHistorico(); unsubscribeHistorico = null; }
+      if (unsubscribeMetas) { unsubscribeMetas(); unsubscribeMetas = null; }
+
+      usuarioAtual = null;
+      localStorage.removeItem("vozfin_auth_user");
+      localStorage.removeItem("vozfin_last_uid");
+      limparDadosLocaisDaSessao();
+      atualizarPerfilNoMenu(null);
+
+      if (authFirebase) {
+        try {
+          await authFirebase.signOut();
+        } catch (e) {}
+      }
+
+      atualizarKPIs();
+      renderizarTetos();
+      renderizarExtrato();
+      renderizarOsDoisGraficosPizza();
+      atualizarAbaMesesAnteriores();
+      mostrarTelaLogin(true);
+    }
 
     function abrirModalFirebase() {
       const modal = document.getElementById("modal-firebase");
@@ -2740,30 +3028,96 @@
             console.warn("Aviso persistência offline Firestore:", err.code);
           });
         } catch(e) {}
-        conectarOuvinteFirestore();
+
+        if (typeof firebase.auth === "function") {
+          authFirebase = firebase.auth();
+          authFirebase.getRedirectResult().catch(err => {
+            if (err && err.code) mostrarErroLogin(traduzirErroAuth(err));
+          });
+
+          // Timeout de segurança para abertura offline se o Auth demorar sem rede
+          setTimeout(() => {
+            if (!authInicializado) {
+              try {
+                const cacheUser = JSON.parse(localStorage.getItem("vozfin_auth_user") || "null");
+                if (cacheUser && cacheUser.uid && !navigator.onLine) {
+                  aplicarSessaoUsuario(cacheUser);
+                } else {
+                  mostrarTelaLogin(true);
+                }
+              } catch(e) {
+                mostrarTelaLogin(true);
+              }
+            }
+          }, 2500);
+
+          authFirebase.onAuthStateChanged(user => {
+            authInicializado = true;
+            if (user) {
+              aplicarSessaoUsuario(user);
+            } else {
+              // Se caiu aqui sem internet mas há sessão em cache local, permite uso offline
+              if (!navigator.onLine) {
+                try {
+                  const cacheUser = JSON.parse(localStorage.getItem("vozfin_auth_user") || "null");
+                  if (cacheUser && cacheUser.uid) {
+                    aplicarSessaoUsuario(cacheUser);
+                    return;
+                  }
+                } catch(e) {}
+              }
+              usuarioAtual = null;
+              atualizarPerfilNoMenu(null);
+              mostrarTelaLogin(true);
+            }
+          });
+        } else {
+          mostrarTelaLogin(true);
+        }
         return true;
       } catch(err) {
-        console.error("Erro ao inicializar Firebase Firestore:", err);
+        console.error("Erro ao inicializar Firebase:", err);
+        mostrarTelaLogin(true);
         return false;
       }
     }
 
     function conectarOuvinteFirestore() {
-      if (!dbFirestore) return;
+      const colLanc = colecaoLancamentos();
+      const colHist = colecaoHistorico();
+      const docMetas = docMetasUsuario();
+      if (!dbFirestore || !colLanc) return;
+
       if (unsubscribeFirestore) unsubscribeFirestore();
+      if (unsubscribeHistorico) unsubscribeHistorico();
+      if (unsubscribeMetas) unsubscribeMetas();
 
       atualizarStatusSync("Conectando Firestore...", false);
 
-      unsubscribeFirestore = dbFirestore.collection("lancamentos").onSnapshot(snapshot => {
+      unsubscribeFirestore = colLanc.onSnapshot(async snapshot => {
         if (snapshot.empty) {
-          console.log("Firestore vazio. Iniciando migração dos 17 dados iniciais...");
-          migrarDadosLocaisParaFirestore();
+          if (!migracaoJaVerificada) {
+            migracaoJaVerificada = true;
+            const migrou = await migrarDadosLegadosParaUsuario();
+            if (migrou) return;
+          }
+          lancamentos = [];
+          localStorage.setItem("vozfin_lancamentos_14", "[]");
+          localStorage.setItem("vozfin_backup_seguro", "[]");
+          atualizarKPIs();
+          renderizarTetos();
+          renderizarExtrato();
+          renderizarOsDoisGraficosPizza();
+          atualizarAbaMesesAnteriores();
+          const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+          atualizarStatusSync(`Google Nuvem OK (${hora})`, true);
           return;
         }
+        const uidAtivo = obterUidAtivo();
+        if (uidAtivo) localStorage.setItem("vozfin_migracao_concluida_" + uidAtivo, "1");
         const listaDocs = [];
         snapshot.forEach(doc => {
-          const data = doc.data();
-          listaDocs.push(data);
+          listaDocs.push(doc.data());
         });
         listaDocs.sort((a, b) => Number(b.id) - Number(a.id));
         lancamentos = listaDocs;
@@ -2784,21 +3138,108 @@
         console.warn("Erro no ouvinte do Firestore (usando cache local):", err);
         atualizarStatusSync("Modo Local / Cache", false);
       });
+
+      if (colHist) {
+        unsubscribeHistorico = colHist.onSnapshot(snapshot => {
+          if (snapshot.empty) return;
+          const hist = [];
+          snapshot.forEach(d => {
+            const data = d.data() || {};
+            hist.push({
+              id: data.id || d.id,
+              mesReferencia: data.mesReferencia || data.mes_referencia || "Mês",
+              dataFechamento: data.dataFechamento || (data.data_fechamento ? new Date(data.data_fechamento).toLocaleString("pt-BR") : ""),
+              totalReceitas: Number(data.totalReceitas ?? data.total_receitas ?? 0),
+              totalDespesas: Number(data.totalDespesas ?? data.total_despesas ?? 0),
+              saldoFinal: Number(data.saldoFinal ?? data.saldo_final ?? 0),
+              totalPix: Number(data.totalPix ?? data.total_pix ?? 0),
+              totalCredito: Number(data.totalCredito ?? data.total_credito ?? 0),
+              totalDebito: Number(data.totalDebito ?? data.total_debito ?? 0),
+              totalVa: Number(data.totalVa ?? data.total_va ?? 0),
+              qtdLancamentos: Number(data.qtdLancamentos ?? data.qtd_itens ?? 0)
+            });
+          });
+          hist.sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+          historicoMeses = hist;
+          localStorage.setItem("vozfin_historico_14", JSON.stringify(historicoMeses));
+          atualizarAbaMesesAnteriores();
+        }, () => {});
+      }
+
+      if (docMetas) {
+        unsubscribeMetas = docMetas.onSnapshot(doc => {
+          if (!doc.exists) return;
+          const dict = doc.data();
+          if (dict && typeof dict === "object") {
+            METAS = CATEGORIAS_OFICIAIS.map(c => ({
+              ...c,
+              teto: dict[c.nome] !== undefined ? parseFloat(dict[c.nome]) : c.teto
+            }));
+            localStorage.setItem("vozfin_metas_14", JSON.stringify(dict));
+            atualizarKPIs();
+            renderizarTetos();
+            renderizarOsDoisGraficosPizza();
+          }
+        }, () => {});
+      }
     }
 
-    async function migrarDadosLocaisParaFirestore() {
-      if (!dbFirestore) return;
+    async function migrarDadosLegadosParaUsuario() {
+      const colLanc = colecaoLancamentos();
+      const colHist = colecaoHistorico();
+      const uid = obterUidAtivo();
+      if (!dbFirestore || !colLanc || !uid) return false;
+      if (localStorage.getItem("vozfin_migracao_concluida_" + uid) === "1") return false;
+
       try {
-        const batch = dbFirestore.batch();
-        const base = (Array.isArray(lancamentos) && lancamentos.length > 0) ? lancamentos : DADOS_INICIAIS_MIGRACAO;
-        base.forEach(item => {
-          const docRef = dbFirestore.collection("lancamentos").doc(String(item.id));
-          batch.set(docRef, item);
-        });
-        await batch.commit();
-        console.log("Migração de", base.length, "itens concluída com sucesso no Firestore!");
+        // 1. Tenta migrar da coleção antiga raiz (lancamentos) se o usuário tiver permissão de leitura
+        let dadosParaMigrar = [];
+        try {
+          const snapLegado = await dbFirestore.collection("lancamentos").get();
+          if (!snapLegado.empty) {
+            snapLegado.forEach(doc => dadosParaMigrar.push(doc.data()));
+          }
+        } catch (e) {
+          console.log("Coleção legada raiz indisponível ou já bloqueada:", e.code || e);
+        }
+
+        // 2. Fallback: se a coleção legada estiver bloqueada/vazia e este aparelho já tinha dados locais antes do login
+        if (dadosParaMigrar.length === 0 && !eraOutroUsuario && Array.isArray(lancamentos) && lancamentos.length > 0) {
+          dadosParaMigrar = [...lancamentos];
+        }
+
+        let migrouAlgo = false;
+        if (dadosParaMigrar.length > 0) {
+          const batch = dbFirestore.batch();
+          dadosParaMigrar.forEach(item => {
+            if (item && item.id !== undefined) {
+              batch.set(colLanc.doc(String(item.id)), item);
+            }
+          });
+          await batch.commit();
+          migrouAlgo = true;
+          console.log("Migração de", dadosParaMigrar.length, "lançamentos concluída para o usuário!");
+        }
+
+        // 3. Migra histórico legado se existir
+        if (colHist) {
+          try {
+            const snapHistLegado = await dbFirestore.collection("historico_meses").get();
+            if (!snapHistLegado.empty) {
+              const bHist = dbFirestore.batch();
+              snapHistLegado.forEach(doc => {
+                bHist.set(colHist.doc(doc.id), doc.data());
+              });
+              await bHist.commit();
+            }
+          } catch (e) {}
+        }
+
+        localStorage.setItem("vozfin_migracao_concluida_" + uid, "1");
+        return migrouAlgo;
       } catch(e) {
-        console.error("Erro na migração para o Firestore:", e);
+        console.error("Erro na migração para a conta do usuário:", e);
+        return false;
       }
     }
 
@@ -2813,7 +3254,11 @@
       const dadosTabela = [
         ["ID", "Data / Hora", "Mês/Ano", "Tipo", "Categoria", "Descrição Falada (Voz)", "Forma de Pagamento", "Valor (R$)", "Origem"]
       ];
-      const listaExportar = (Array.isArray(lancamentos) && lancamentos.length > 0) ? lancamentos : DADOS_INICIAIS_MIGRACAO;
+      const listaExportar = Array.isArray(lancamentos) ? lancamentos : [];
+      if (listaExportar.length === 0) {
+        alert("Não há lançamentos para exportar ainda.");
+        return;
+      }
       listaExportar.forEach(l => {
         dadosTabela.push([
           Number(l.id) || 0,
