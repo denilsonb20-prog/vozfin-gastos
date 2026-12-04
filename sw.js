@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vozfin-v21-offline-definitivo';
+const CACHE_NAME = 'vozfin-v22-auth-google';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
   './tailwind.min.js',
   './xlsx.full.min.js',
   './firebase-app-compat.js',
+  './firebase-auth-compat.js',
   './firebase-firestore-compat.js',
   './icon-192.png',
   './icon-512.png',
